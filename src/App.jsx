@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useForm, ValidationError } from "@formspree/react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { getNextPublishDate, formatPublishDate } from "./utils/date";
+import november2026Issue from "./issues/november2026";
 import october2026Issue from "./issues/october2026";
 import august2026Issue from "./issues/august2026";
 import july2026Issue from "./issues/july2026";
@@ -123,6 +124,7 @@ const getArchiveDescription = (issue) => {
 const getIssueMonthLabel = (issue) => issue.title.replace(/호$/, "");
 
 const issues = [
+  november2026Issue,
   october2026Issue,
   september2026Issue,
   august2026Issue,
@@ -2139,6 +2141,8 @@ To an admiring Bog!                  자신을 찬미하는 늪을 향해 이름
   },
 ];
 
+const currentIssue = issues.find((issue) => issue.status === "active");
+
 const navItems = [
   { label: "처음", href: "/" },
   { label: "문예지모음", href: "/issues" },
@@ -2202,7 +2206,7 @@ function App() {
       if (intervalId) clearInterval(intervalId);
       if (correctiveIntervalId) clearInterval(correctiveIntervalId);
     };
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, location.key]);
 
   return (
     <>
@@ -2285,7 +2289,6 @@ function Header() {
 }
 
 function HomePage() {
-  const currentIssue = issues.find((issue) => issue.isCurrent);
   const nextPublishDate = getNextPublishDate();
 
   return (
@@ -2357,7 +2360,7 @@ function IssueCard({ issue }) {
       <div className="sg-cover-card">
         <span>{issue.title}</span>
         <strong>{issue.theme}</strong>
-        <small>{getArchiveDescription(issue)}</small>
+        <small>{issue.edition || getArchiveDescription(issue)}</small>
       </div>
     </>
   );
@@ -2366,13 +2369,12 @@ function IssueCard({ issue }) {
 }
 
 function IssueShelfCard({ issue }) {
-  const currentIssue = issues.find((item) => item.isCurrent);
   const content = (
     <>
       <span className="sg-shelf-date">{issue.archiveDate}</span>
       <strong>{issue.archiveTitle}</strong>
       <em>{getArchiveDescription(issue)}</em>
-      {issue.badge && currentIssue?.id === issue.id && <b>{issue.badge}</b>}
+      {issue.edition ? <b>{issue.edition}</b> : currentIssue.id === issue.id && issue.badge && <b>{issue.badge}</b>}
     </>
   );
 
@@ -2434,7 +2436,7 @@ function IssuePage() {
     <main>
       <article className="sg-issue-page" id="issue-document">
         <IssueCover issue={issue} />
-        <TextSection id="preface" eyebrow={issue.prefaceTitle || "머릿말"} body={issue.preface} variant={issue.slug === "2026-10-nurak" ? "prose-normal" : "prose"} />
+        <TextSection id="preface" eyebrow={issue.prefaceTitle || "머릿말"} body={issue.preface} variant={issue.prefaceFormat || (issue.slug === "2026-10-nurak" ? "prose-normal" : "prose")} />
         <TableOfContents issue={issue} />
         <IssueActions issue={issue} onToggleComments={() => setCommentsOpen((value) => !value)} commentsOpen={commentsOpen} />
         {commentsOpen && <IssueComments issue={issue} />}
@@ -2462,6 +2464,12 @@ function IssueCover({ issue }) {
             <dt>편집위원</dt>
             <dd>{issue.editors.join(", ")}</dd>
           </div>
+          {issue.edition && (
+            <div>
+              <dt>구분</dt>
+              <dd>{issue.edition}</dd>
+            </div>
+          )}
         </dl>
       </div>
     </header>
@@ -2485,6 +2493,7 @@ function IssueActions({ issue, onToggleComments, commentsOpen }) {
     <section className="sg-issue-actions" aria-label={`${issue.displayTitle} 도구`}>
       <div className="sg-reading-shell">
         <a href={issue.pdfPath} {...(issue.pdfActionLabel ? {} : { download: true })}>{issue.pdfActionLabel || "PDF 저장"}</a>
+        {issue.pdfActionLabel && issue.pdfDownload && <a href={issue.pdfPath} download>PDF 저장</a>}
         <button type="button" onClick={shareIssue}>공유하기</button>
         <button type="button" className={commentsOpen ? "is-active" : ""} onClick={onToggleComments}>댓글 보기</button>
       </div>
@@ -2515,13 +2524,13 @@ function TableOfContents({ issue }) {
       <div className="sg-reading-shell">
         <p className="sg-section-eyebrow">목차</p>
         <div className="sg-toc-part">
-          <h2>여는 글</h2>
+          <h2>{issue.prefaceSectionTitle || "여는 글"}</h2>
           <ol>
             <li>
-              <a href="#preface" onClick={(event) => scrollToAnchor(event, "preface")}>
+              <Link to="#preface">
                 <strong>{issue.prefaceTitle || "머릿말"}</strong>
                 <span>새결 일동</span>
-              </a>
+              </Link>
             </li>
             {editorEntries.map((entry) => (
               <li key={entry.id}>
@@ -2536,12 +2545,13 @@ function TableOfContents({ issue }) {
         {issue.sections.map((section) => (
           <div key={section.title} className="sg-toc-part">
             <h2>{section.title}</h2>
+            {section.introduction && <TextBody text={section.introduction} variant="prose-normal" />}
             <ol>
               {section.works.map((work) => (
                 <li key={work.id}>
                   <Link to={`/issue/${issue.slug}/work/${work.id}`}>
                     <strong>{work.title}</strong>
-                    <span>{work.author}</span>
+                    {work.author && <span>{work.author}</span>}
                   </Link>
                 </li>
               ))}
@@ -2573,9 +2583,35 @@ function WorkPage() {
           <header>
             <span>{work.type}</span>
             <h1>{work.title}</h1>
-            <p>{work.author}</p>
+            {work.author && <p>{work.author}</p>}
           </header>
-          <TextBody text={work.body} variant={work.format === "poetry" ? "poem" : (work.format === "prose" ? "prose-normal" : work.format) || (work.type === "시" ? "poem" : "prose")} />
+          {work.body && <TextBody text={work.body} variant={work.format === "poetry" ? "poem" : (work.format === "prose" ? "prose-normal" : work.format) || (work.type === "시" ? "poem" : "prose")} />}
+          {work.authorNote && (
+            <section className="sg-work-part">
+              <h2>{work.authorNote.title}</h2>
+              <TextBody text={work.authorNote.body} variant="prose-normal" />
+            </section>
+          )}
+          {work.authorBio && (
+            <aside className="sg-work-part">
+              <h2>{work.authorBio.title}</h2>
+              <TextBody text={work.authorBio.body} variant="prose-normal" />
+            </aside>
+          )}
+          {work.subsections?.map(({ title, subtitle, body }) => (
+            <section className="sg-work-part" key={title}>
+              <h2>{title}</h2>
+              <TextBody text={`${subtitle}\n\n${body}`} variant="prose-normal" />
+            </section>
+          ))}
+          {work.issueLinks && (
+            <div className="sg-text-body is-prose is-normal sg-work-part">
+              {work.issueLinks.map(({ slug, title }) => (
+                <p key={slug}><Link to={`/issue/${slug}`}>{title}</Link></p>
+              ))}
+            </div>
+          )}
+          {work.afterIssueLinks && <TextBody text={work.afterIssueLinks} variant="prose-normal" />}
           {work.visualization === "rose-market-chart" && <RoseMarketMarks />}
           {work.continuation && <TextBody text={work.continuation} variant="poem" />}
           <nav className="sg-work-nav" aria-label="작품 이동">
@@ -2645,7 +2681,7 @@ function ContributorsSection() {
 }
 
 function IssuesPage() {
-  const orderedIssues = [...issues].sort((a, b) => (a.publishDate || a.id).localeCompare(b.publishDate || b.id));
+  const orderedIssues = [...issues].sort((a, b) => a.archiveDate.localeCompare(b.archiveDate));
 
   return (
     <main>
