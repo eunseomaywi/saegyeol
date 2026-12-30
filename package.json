@@ -4,7 +4,8 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "validate:october": "node scripts/validate-october.mjs",
-    "validate:november": "node scripts/validate-november.mjs"
+    "validate:november": "node scripts/validate-november.mjs",
+    "validate:december": "node scripts/validate-december.mjs"
   },
   "dependencies": {
     "@formspree/react": "^3.0.0",

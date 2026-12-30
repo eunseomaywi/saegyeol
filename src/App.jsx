@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useForm, ValidationError } from "@formspree/react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { getNextPublishDate, formatPublishDate } from "./utils/date";
+import december2026Issue from "./issues/december2026";
 import november2026Issue from "./issues/november2026";
 import october2026Issue from "./issues/october2026";
 import august2026Issue from "./issues/august2026";
@@ -124,6 +125,7 @@ const getArchiveDescription = (issue) => {
 const getIssueMonthLabel = (issue) => issue.title.replace(/호$/, "");
 
 const issues = [
+  december2026Issue,
   november2026Issue,
   october2026Issue,
   september2026Issue,
@@ -2160,6 +2162,16 @@ function App() {
     const work = issue && parts[2] === "work" ? getIssueEntries(issue).find((entry) => entry.id === parts[3]) : null;
     const pageTitles = { issues: "문예지 모음", poets: "필진", submit: "투고 안내", about: "소개" };
     document.title = work ? `새결 | ${work.title}` : issue ? `새결 | ${issue.displayTitle}` : pageTitles[parts[0]] ? `새결 | ${pageTitles[parts[0]]}` : "새결 | 문학의 새로운 호흡";
+    const url = new URL(location.pathname, "https://thesaegyeol.com").href;
+    const edition = issue || currentIssue;
+    const description = work
+      ? `새결 ${edition.displayTitle} · ${work.title}${work.author ? ` — ${work.author}` : ""}`
+      : `문학의 새로운 호흡, 새결. ${edition.title} 〈${edition.theme}〉, ${edition.label}${edition.edition ? " " + edition.edition : ""}의 작품을 웹에서 읽어보세요.`;
+    document.querySelector('meta[name="description"]').content = description;
+    document.querySelector('meta[property="og:title"]').content = document.title;
+    document.querySelector('meta[property="og:description"]').content = description;
+    document.querySelector('meta[property="og:url"]').content = url;
+    document.querySelector('link[rel="canonical"]').href = url;
   }, [location.pathname]);
 
   useEffect(() => {
@@ -2222,6 +2234,9 @@ function App() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <a className="sg-creator-credit" href="https://github.com/eunseomaywi" target="_blank" rel="noopener noreferrer" aria-label="@eunseowi GitHub">
+        @eunseowi
+      </a>
       <Footer />
     </>
   );
@@ -2442,6 +2457,7 @@ function IssuePage() {
         {commentsOpen && <IssueComments issue={issue} />}
         <nav className="sg-issue-end" aria-label="호수 하단 이동">
           <Link to="/">처음으로</Link>
+          {issue === december2026Issue && <Link to="/issues">문예지 모음으로 돌아가기</Link>}
           <a href="#toc" onClick={(event) => scrollToAnchor(event, "toc")}>목차로</a>
         </nav>
       </article>
@@ -2546,6 +2562,11 @@ function TableOfContents({ issue }) {
           <div key={section.title} className="sg-toc-part">
             <h2>{section.title}</h2>
             {section.introduction && <TextBody text={section.introduction} variant="prose-normal" />}
+            {section.participants?.map(({ name, body }) => (
+              <div key={name} className="sg-text-body is-prose is-normal">
+                <p><strong>{name}</strong><br />{body}</p>
+              </div>
+            ))}
             <ol>
               {section.works.map((work) => (
                 <li key={work.id}>
@@ -2585,7 +2606,7 @@ function WorkPage() {
             <h1>{work.title}</h1>
             {work.author && <p>{work.author}</p>}
           </header>
-          {work.body && <TextBody text={work.body} variant={work.format === "poetry" ? "poem" : (work.format === "prose" ? "prose-normal" : work.format) || (work.type === "시" ? "poem" : "prose")} />}
+          {work.body && <TextBody text={work.body} color={work.bodyColor} variant={work.format === "poetry" ? "poem" : (work.format === "prose" ? "prose-normal" : work.format) || (work.type === "시" ? "poem" : "prose")} />}
           {work.authorNote && (
             <section className="sg-work-part">
               <h2>{work.authorNote.title}</h2>
@@ -2657,9 +2678,9 @@ function WorkArticle({ work }) {
   );
 }
 
-function TextBody({ text, variant }) {
+function TextBody({ text, variant, color }) {
   if (variant === "poem") {
-    return <div className="sg-text-body is-poem">{text}</div>;
+    return <div className="sg-text-body is-poem" style={{ color }}>{text}</div>;
   }
 
   return (
@@ -2704,7 +2725,7 @@ function PoetsPage() {
     <main>
       <section className="sg-section sg-contributors sg-poets-page">
         <SectionTitle eyebrow="필진" title="새결을 이루는 목소리" />
-        <ContributorGrid />
+        <ContributorGrid issue={december2026Issue} />
       </section>
     </main>
   );
@@ -2726,7 +2747,7 @@ function AboutPage() {
   );
 }
 
-function ContributorGrid() {
+function ContributorGrid({ issue }) {
   const featuredEditors = contributors.filter((person) => ["yang-junhee", "park-minjun"].includes(person.id));
   const writers = contributors.filter((person) => !["yang-junhee", "park-minjun"].includes(person.id));
 
@@ -2734,7 +2755,7 @@ function ContributorGrid() {
     <>
       <div className="sg-contributor-grid sg-editor-grid" aria-label="편집진">
         {featuredEditors.map((person) => (
-          <ContributorCard person={person} variant="featured" key={person.id} />
+          <ContributorCard person={person} variant="featured" issue={issue} key={person.id} />
         ))}
       </div>
       <section className="sg-writer-section" aria-labelledby="writer-section-title">
@@ -2743,7 +2764,7 @@ function ContributorGrid() {
         </div>
         <div className="sg-contributor-grid sg-writer-grid">
           {writers.map((person) => (
-            <ContributorCard person={person} variant="compact" key={person.id} />
+            <ContributorCard person={person} variant="compact" issue={issue} key={person.id} />
           ))}
         </div>
       </section>
@@ -2751,7 +2772,8 @@ function ContributorGrid() {
   );
 }
 
-function ContributorCard({ person, variant = "compact" }) {
+function ContributorCard({ person, variant = "compact", issue }) {
+  const works = issue ? getIssueEntries(issue).filter((work) => work.author === person.name) : [];
   return (
     <article className={`sg-contributor-card is-${variant}`}>
       <img className="sg-contributor-image" src={person.image} alt={`${person.name} 사진`} loading="lazy" />
@@ -2761,6 +2783,17 @@ function ContributorCard({ person, variant = "compact" }) {
       </header>
       <p className="sg-contributor-line">{person.line}</p>
       <p>{person.description}</p>
+      {works.length > 0 && (
+        <p>
+          {issue.displayTitle}
+          {works.map((work) => (
+            <React.Fragment key={work.id}>
+              <br />
+              <Link to={`/issue/${issue.slug}/work/${work.id}`}>{work.title}</Link>
+            </React.Fragment>
+          ))}
+        </p>
+      )}
     </article>
   );
 }
