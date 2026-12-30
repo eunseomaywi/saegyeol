@@ -2383,13 +2383,13 @@ function IssueCard({ issue }) {
   return <Link className="sg-featured-issue" to={`/issue/${issue.slug}`}>{content}</Link>;
 }
 
-function IssueShelfCard({ issue }) {
+function IssueShelfCard({ issue, isLatest }) {
   const content = (
     <>
       <span className="sg-shelf-date">{issue.archiveDate}</span>
       <strong>{issue.archiveTitle}</strong>
       <em>{getArchiveDescription(issue)}</em>
-      {issue.edition ? <b>{issue.edition}</b> : currentIssue.id === issue.id && issue.badge && <b>{issue.badge}</b>}
+      {isLatest && <b>이번호</b>}
     </>
   );
 
@@ -2713,6 +2713,7 @@ function ContributorsSection() {
 
 function IssuesPage() {
   const orderedIssues = [...issues].sort((a, b) => a.archiveDate.localeCompare(b.archiveDate));
+  const latestPublished = orderedIssues.findLast((issue) => issue.status === "active");
 
   return (
     <main>
@@ -2722,7 +2723,7 @@ function IssuesPage() {
         </SectionTitle>
         <div className="sg-issue-shelf">
           {orderedIssues.map((issue) => (
-            <IssueShelfCard key={issue.id} issue={issue} />
+            <IssueShelfCard key={issue.id} issue={issue} isLatest={issue === latestPublished} />
           ))}
         </div>
       </section>
