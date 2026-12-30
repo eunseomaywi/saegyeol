@@ -82,15 +82,25 @@ const mixed = { 10: [1, 1, 4, 1, 4, 1, 3, 1, 1, 3, 2, 2, 2], 12: [1, 1, 5, 1, 3,
 const entries = [...issue.editorNotes];
 const prose = [issue.preface, ...issue.editorNotes.map((note) => note.body)];
 assert.equal(issue.sections.length, sections.length);
+assert.deepEqual([
+  issue.prefaceSectionTitle, issue.editorSectionTitle,
+  ...issue.sections.map((section) => section.tocTitle || section.title),
+], [
+  "머리말", "편집위원의 말", "1부 | 위로", "특집 | 책이 건넨 위로",
+  "학교 초대석 | 압구정고등학교 독서토론부 은가비", "2부 | 자유", "에필로그", "맺음말",
+]);
 sections.forEach(([page, ranges], i) => {
   const section = issue.sections[i];
   assert.equal(section.title, pages[page - 1][0]);
   assert.equal(section.works.length, ranges.length);
   if (page !== 45) compare(page, page, section.title);
   if (page === 24) {
-    assert.equal(section.participants.length, 4);
-    compare(25, 25, section.introduction, ...section.participants.flatMap(({ name, body }) => [name, body]));
-    prose.push(section.introduction, ...section.participants.map(({ body }) => body));
+    const intro = section.introEntry;
+    assert.equal(intro.title, pages[24][0] + " 소개");
+    assert.deepEqual(intro.participants.map(({ name }) => name), section.works.map(({ author }) => author));
+    compare(25, 25, pages[24][0], intro.body, ...intro.participants.flatMap(({ name, body }) => [name, body]));
+    prose.push(intro.body, ...intro.participants.map(({ body }) => body));
+    entries.push(intro);
   }
   section.works.forEach((work, j) => {
     const [first, last = first] = ranges[j];
@@ -120,7 +130,7 @@ for (const body of prose) {
   assert.ok(body.split("\n\n").every((p) => p.trim() && !p.includes("\n")));
 }
 assert.equal(covered.size, 45);
-assert.equal(entries.length, 27);
-assert.equal(new Set(entries.map(({ id }) => id)).size, 27);
-assert.equal(new Set(entries.map(({ body }) => body)).size, 27);
-console.log("December validation passed: 45 pages, 27 work URLs, preface, club and four introductions, verse and prose.");
+assert.equal(entries.length, 28);
+assert.equal(new Set(entries.map(({ id }) => id)).size, 28);
+assert.equal(new Set(entries.map(({ body }) => body)).size, 28);
+console.log("December validation passed: 45 pages, 27 works, club introduction, preface, verse and prose.");

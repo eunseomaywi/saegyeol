@@ -1175,6 +1175,13 @@ dd {
   font-size: 14px;
 }
 
+.sg-toc-school span {
+  color: inherit;
+  font-size: 0.8em;
+  font-weight: 400;
+  word-break: keep-all;
+}
+
 .sg-work-part {
   padding-top: 36px;
 }
@@ -1722,6 +1729,10 @@ dd {
 
   .sg-toc-part span {
     grid-column: 2;
+  }
+
+  .sg-toc-school span {
+    display: block;
   }
 
   .sg-work {

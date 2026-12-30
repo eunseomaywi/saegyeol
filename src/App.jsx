@@ -2534,6 +2534,9 @@ function TableOfContents({ issue }) {
     title: "편집위원의 말",
     author: note.author,
   }));
+  const sections = issue.editorSectionTitle
+    ? [{ title: issue.editorSectionTitle, works: editorEntries }, ...issue.sections]
+    : issue.sections;
 
   return (
     <section id="toc" className="sg-literary-section sg-contents">
@@ -2548,7 +2551,7 @@ function TableOfContents({ issue }) {
                 <span>새결 일동</span>
               </Link>
             </li>
-            {editorEntries.map((entry) => (
+            {!issue.editorSectionTitle && editorEntries.map((entry) => (
               <li key={entry.id}>
                 <Link to={`/issue/${issue.slug}/work/${entry.id}`}>
                   <strong>{entry.title}</strong>
@@ -2558,17 +2561,19 @@ function TableOfContents({ issue }) {
             ))}
           </ol>
         </div>
-        {issue.sections.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="sg-toc-part">
-            <h2>{section.title}</h2>
+            {section.introEntry ? (
+              <h2 className="sg-toc-school">
+                {section.title.split(" | ")[0]} |{" "}
+                <span>{section.title.split(" | ")[1]}</span>
+              </h2>
+            ) : (
+              <h2>{section.tocTitle || section.title}</h2>
+            )}
             {section.introduction && <TextBody text={section.introduction} variant="prose-normal" />}
-            {section.participants?.map(({ name, body }) => (
-              <div key={name} className="sg-text-body is-prose is-normal">
-                <p><strong>{name}</strong><br />{body}</p>
-              </div>
-            ))}
             <ol>
-              {section.works.map((work) => (
+              {getSectionEntries(section).map((work) => (
                 <li key={work.id}>
                   <Link to={`/issue/${issue.slug}/work/${work.id}`}>
                     <strong>{work.title}</strong>
@@ -2607,6 +2612,11 @@ function WorkPage() {
             {work.author && <p>{work.author}</p>}
           </header>
           {work.body && <TextBody text={work.body} color={work.bodyColor} variant={work.format === "poetry" ? "poem" : (work.format === "prose" ? "prose-normal" : work.format) || (work.type === "시" ? "poem" : "prose")} />}
+          {work.participants?.map(({ name, body }) => (
+            <div key={name} className="sg-text-body is-prose is-normal">
+              <p><strong>{name}</strong><br />{body}</p>
+            </div>
+          ))}
           {work.authorNote && (
             <section className="sg-work-part">
               <h2>{work.authorNote.title}</h2>
@@ -2969,6 +2979,10 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(`${value}T00:00:00+09:00`));
 }
 
+function getSectionEntries(section) {
+  return section.introEntry ? [section.introEntry, ...section.works] : section.works;
+}
+
 function getIssueEntries(issue) {
   const openingEntries = issue.openingEntry ? [issue.openingEntry] : [];
   const editorEntries = issue.editorNotes.map((note) => ({
@@ -2983,7 +2997,7 @@ function getIssueEntries(issue) {
   return [
     ...openingEntries,
     ...editorEntries,
-    ...issue.sections.flatMap((section) => section.works.map((work) => ({ ...work, sectionTitle: section.title }))),
+    ...issue.sections.flatMap((section) => getSectionEntries(section).map((work) => ({ ...work, sectionTitle: section.title }))),
   ];
 }
 
